@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PetGrooming – Sistema de Turnos</title>
+
+  <!-- Google Fonts: Poppins para títulos, Inter para cuerpo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* =========================================================
+       TOKENS DE DISEÑO
+    ========================================================= */
+    :root {
+      --bg:            #FAFAF8;
+      --surface:       #FFFFFF;
+      --ink:           #1C2B3A;
+      --ink-muted:     #5A6A78;
+      --accent:        #F0B429;       /* mostaza – hover / foco     */
+      --libre:         #4CAF82;       /* verde menta – turno libre  */
+      --libre-soft:    #E8F7F0;
+      --reservado:     #D95C4A;       /* terracota – turno tomado   */
+      --reservado-soft:#FAECEA;
+      --border:        #E2E8F0;
+      --shadow:        0 4px 24px rgba(28,43,58,.10);
+      --radius:        10px;
+      --radius-sm:     6px;
+      --transition:    0.18s ease;
+    }
+
+    /* =========================================================
+       RESET Y BASE
+    ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* =========================================================
+       ENCABEZADO DEL SITIO
+    ========================================================= */
+    header {
+      background: var(--ink);
+      color: #fff;
+      padding: 22px 40px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    header .logo-icon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    header h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 0.8rem;
+      color: #9BB3C6;
+      margin-top: 1px;
+    }
+
+    /* =========================================================
+       SECCIÓN PRINCIPAL
+    ========================================================= */
+    main {
+      max-width: 1100px;
+      margin: 40px auto 0;
+      padding: 0 24px;
+    }
+
+    .section-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .section-subtitle {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin-bottom: 24px;
+    }
+
+    /* Leyenda de colores */
+    .legend {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.libre     { background: var(--libre); }
+    .legend-dot.reservado { background: var(--reservado); }
+
+    /* =========================================================
+       CONTENEDOR CON SCROLL HORIZONTAL
+    ========================================================= */
+    .calendar-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow-x: auto;          /* scroll en pantallas pequeñas */
+    }
+
+    /* =========================================================
+       TABLA DEL CALENDARIO
+    ========================================================= */
+    .calendar-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    /* ---------- Celda genérica ---------- */
+    .calendar-table th,
+    .calendar-table td {
+      border: 1px solid var(--border);
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    /* ---------- Cabecera de horas (fila superior) ---------- */
+    .calendar-table thead th {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: #F5F7FA;
+      padding: 10px 6px;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+    }
+
+    /* Primera celda vacía (esquina superior izquierda) */
+    .calendar-table thead th:first-child {
+      min-width: 100px;
+      background: #ECEEF2;
+    }
+
+    /* ---------- Columna de días (primera de cada fila) ---------- */
+    .day-label {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink);
+      background: #F5F7FA;
+      padding: 16px 10px;
+      white-space: nowrap;
+      letter-spacing: 0.2px;
+      min-width: 100px;
+    }
+
+    /* ---------- Celdas de turno ---------- */
+    .slot-cell {
+      padding: 8px 4px;
+    }
+
+    /* Botón dentro de cada celda */
+    .slot-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 80px;
+      height: 52px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
+      position: relative;
+      overflow: hidden;
+      letter-spacing: 0.2px;
+    }
+
+    /* Emoji de patita – aparece con hover */
+    .slot-btn::after {
+      content: '🐾';
+      font-size: 1.1rem;
+      position: absolute;
+      bottom: -20px;
+      right: 4px;
+      opacity: 0;
+      transition: bottom 0.2s ease, opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    /* --- Estado LIBRE --- */
+    .slot-btn.libre {
+      background: var(--libre-soft);
+      color: var(--libre);
+      border: 1.5px solid var(--libre);
+    }
+
+    .slot-btn.libre:hover {
+      background: var(--libre);
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(76,175,130,.35);
+    }
+
+    /* Patita visible al hover en libre */
+    .slot-btn.libre:hover::after {
+      bottom: 3px;
+      opacity: 0.55;
+    }
+
+    /* --- Estado RESERVADO --- */
+    .slot-btn.reservado {
+      background: var(--reservado-soft);
+      color: var(--reservado);
+      border: 1.5px solid var(--reservado);
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+
+    /* Sin hover interactivo en reservado */
+    .slot-btn.reservado:hover {
+      filter: none;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* =========================================================
+       OVERLAY Y MODAL
+    ========================================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 43, 58, 0.55);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    /* Clase que activa el modal */
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 36px 40px 32px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 60px rgba(28,43,58,.22);
+      transform: translateY(18px) scale(0.97);
+      transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), opacity 0.22s ease;
+      opacity: 0;
+      position: relative;
+    }
+
+    .modal-overlay.active .modal {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Botón de cerrar (X) */
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+      line-height: 1;
+      transition: color var(--transition);
+    }
+    .modal-close:hover { color: var(--ink); }
+
+    /* Encabezado del modal */
+    .modal-header {
+      margin-bottom: 24px;
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--libre);
+      background: var(--libre-soft);
+      border-radius: 4px;
+      padding: 3px 8px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    /* Información del turno seleccionado */
+    .modal-slot-info {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    /* =========================================================
+       FORMULARIO DEL MODAL
+    ========================================================= */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    /* Grupo del DNI: centrado por requerimiento */
+    .form-group.centered {
+      text-align: center;
+    }
+
+    .form-group.centered input {
+      text-align: center;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 5px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    /* Label del DNI también centrado */
+    .form-group.centered label {
+      text-align: center;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      color: var(--ink);
+      background: var(--bg);
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--libre);
+      box-shadow: 0 0 0 3px rgba(76,175,130,.15);
+    }
+
+    /* Mensaje de error (validación) */
+    .error-msg {
+      font-size: 0.72rem;
+      color: var(--reservado);
+      margin-top: 4px;
+      display: none;
+    }
+
+    .form-group.invalid input {
+      border-color: var(--reservado);
+    }
+
+    .form-group.invalid .error-msg {
+      display: block;
+    }
+
+    /* Grilla 2 columnas para los campos del perro */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Botón de reservar */
+    .btn-reservar {
+      display: block;
+      width: 100%;
+      margin-top: 22px;
+      padding: 13px;
+      background: var(--ink);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: background var(--transition), transform var(--transition);
+    }
+
+    .btn-reservar:hover {
+      background: var(--libre);
+      transform: translateY(-1px);
+    }
+
+    .btn-reservar:active {
+      transform: translateY(0);
+    }
+
+    /* =========================================================
+       TOAST DE CONFIRMACIÓN
+    ========================================================= */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      pointer-events: none;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================
+       RESPONSIVO
+    ========================================================= */
+    @media (max-width: 600px) {
+      header { padding: 16px 20px; }
+      main   { padding: 0 14px; }
+
+      .modal {
+        padding: 28px 22px 24px;
+        margin: 16px;
+        max-width: 100%;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .slot-btn {
+        width: 64px;
+        height: 46px;
+        font-size: 0.66rem;
+      }
+    }
+
+    /* Accesibilidad: foco visible para teclado */
+    .slot-btn:focus-visible,
+    .btn-reservar:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Respeta preferencia de movimiento reducido */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- =========================================================
+       ENCABEZADO
+  ========================================================= -->
+  <header>
+    <span class="logo-icon" aria-hidden="true">🐶</span>
+    <div>
+      <h1>PetGrooming – Turnos</h1>
+      <p>Peluquería canina · Baño y corte profesional</p>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       CONTENIDO PRINCIPAL
+  ========================================================= -->
+  <main>
+    <h2 class="section-title">Calendario de la semana</h2>
+    <p class="section-subtitle">Seleccioná un turno <strong>Libre</strong> para hacer tu reserva.</p>
+
+    <!-- Leyenda -->
+    <div class="legend">
+      <div class="legend-item">
+        <span class="legend-dot libre"></span> Turno libre
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot reservado"></span> Turno reservado
+      </div>
+    </div>
+
+    <!-- Tabla calendario (generada dinámicamente por JS) -->
+    <div class="calendar-wrapper">
+      <table class="calendar-table" id="calendarTable" role="grid" aria-label="Grilla de turnos semanales">
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       MODAL DE RESERVA
+  ========================================================= -->
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+
+      <!-- Botón cerrar -->
+      <button class="modal-close" id="modalClose" aria-label="Cerrar modal">✕</button>
+
+      <!-- Encabezado del modal -->
+      <div class="modal-header">
+        <span class="modal-tag">Nuevo turno</span>
+        <h3 class="modal-title" id="modalTitle">Reservar turno</h3>
+        <!-- Aquí JS inyecta el día y la hora seleccionados -->
+        <p class="modal-slot-info" id="modalSlotInfo"></p>
+      </div>
+
+      <!-- Formulario (sin <form> para mayor control manual) -->
+      <div>
+
+        <!-- Apellido y nombre -->
+        <div class="form-group" id="group-nombre">
+          <label for="inputNombre">Apellido y nombre</label>
+          <input type="text" id="inputNombre" placeholder="Ej: García, Laura" autocomplete="name" />
+          <span class="error-msg">Este campo es obligatorio.</span>
+        </div>
+
+        <!-- DNI — centrado por requerimiento del cliente -->
+        <div class="form-group centered" id="group-dni">
+          <label for="inputDni">DNI</label>
+          <input type="number" id="inputDni" placeholder="Ej: 30456789" min="1000000" max="99999999" />
+          <span class="error-msg">Ingresá un DNI válido (7–8 dígitos).</span>
+        </div>
+
+        <!-- Raza y nombre del perro en fila de 2 columnas -->
+        <div class="form-row">
+
+          <div class="form-group" id="group-raza">
+            <label for="inputRaza">Raza del perro</label>
+            <input type="text" id="inputRaza" placeholder="Ej: Caniche" />
+            <span class="error-msg">Campo obligatorio.</span>
+          </div>
+
+          <div class="form-group" id="group-perro">
+            <label for="inputPerro">Nombre del perro</label>
+            <input type="text" id="inputPerro" placeholder="Ej: Fido" />
+            <span class="error-msg">Campo obligatorio.</span>
+          </div>
+
+        </div>
+
+        <!-- Botón de acción -->
+        <button class="btn-reservar" id="btnReservar">Reservar turno 🐾</button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOAST DE CONFIRMACIÓN
+  ========================================================= -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+  <!-- =========================================================
+       JAVASCRIPT
+  ========================================================= -->
+  <script>
+    /* ----------------------------------------------------------
+       DATOS: días de la semana y horarios disponibles
+    ---------------------------------------------------------- */
+    const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+
+    // Genera horarios de 09:00 a 17:00 con intervalos de 1 hora
+    const HORARIOS = [];
+    for (let h = 9; h <= 17; h++) {
+      HORARIOS.push(`${String(h).padStart(2, '0')}:00`);
+    }
+
+    /* ----------------------------------------------------------
+       ESTADO DE LOS TURNOS
+       Estructura: turnos[dia][hora] = { estado, datos }
+       estado puede ser 'libre' o 'reservado'
+    ---------------------------------------------------------- */
+    const turnos = {};
+
+    DIAS.forEach(dia => {
+      turnos[dia] = {};
+      HORARIOS.forEach(hora => {
+        // Por defecto todos los turnos comienzan libres
+        turnos[dia][hora] = { estado: 'libre', datos: null };
+      });
+    });
+
+    /* ----------------------------------------------------------
+       PRE-CARGA DE ALGUNOS TURNOS RESERVADOS (datos de ejemplo)
+       Esto simula turnos que ya fueron tomados con anterioridad
+    ---------------------------------------------------------- */
+    const reservasPrevias = [
+      { dia: 'Lunes',    hora: '10:00' },
+      { dia: 'Lunes',    hora: '14:00' },
+      { dia: 'Martes',   hora: '09:00' },
+      { dia: 'Miércoles',hora: '11:00' },
+      { dia: 'Jueves',   hora: '13:00' },
+      { dia: 'Viernes',  hora: '15:00' },
+    ];
+
+    reservasPrevias.forEach(({ dia, hora }) => {
+      turnos[dia][hora].estado = 'reservado';
+      turnos[dia][hora].datos  = { nombre: '(Pre-reservado)', dni: '—', raza: '—', perro: '—' };
+    });
+
+    /* ----------------------------------------------------------
+       REFERENCIAS A ELEMENTOS DEL DOM
+    ---------------------------------------------------------- */
+    const tableHead    = document.getElementById('tableHead');
+    const tableBody    = document.getElementById('tableBody');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalClose   = document.getElementById('modalClose');
+    const modalSlotInfo = document.getElementById('modalSlotInfo');
+    const btnReservar  = document.getElementById('btnReservar');
+    const toastEl      = document.getElementById('toast');
+
+    // Campos del formulario
+    const inputNombre = document.getElementById('inputNombre');
+    const inputDni    = document.getElementById('inputDni');
+    const inputRaza   = document.getElementById('inputRaza');
+    const inputPerro  = document.getElementById('inputPerro');
+
+    /* ----------------------------------------------------------
+       VARIABLE QUE GUARDA EL TURNO ACTUALMENTE SELECCIONADO
+    ---------------------------------------------------------- */
+    let turnoSeleccionado = null; // { dia, hora, btn }
+
+    /* ----------------------------------------------------------
+       FUNCIÓN: construir la tabla del calendario
+    ---------------------------------------------------------- */
+    function construirTabla() {
+
+      // --- CABECERA: fila de horas ---
+      const thead = document.createElement('tr');
+
+      // Primera celda vacía (esquina superior izquierda)
+      const thVacio = document.createElement('th');
+      thVacio.textContent = 'Día / Hora';
+      thVacio.scope = 'col';
+      thead.appendChild(thVacio);
+
+      // Una columna por cada horario
+      HORARIOS.forEach(hora => {
+        const th = document.createElement('th');
+        th.textContent = hora;
+        th.scope = 'col';
+        thead.appendChild(th);
+      });
+
+      tableHead.appendChild(thead);
+
+      // --- CUERPO: una fila por día ---
+      DIAS.forEach(dia => {
+        const tr = document.createElement('tr');
+
+        // Celda del nombre del día
+        const tdDia = document.createElement('th');
+        tdDia.className = 'day-label';
+        tdDia.textContent = dia;
+        tdDia.scope = 'row';
+        tr.appendChild(tdDia);
+
+        // Una celda por cada horario
+        HORARIOS.forEach(hora => {
+          const td = document.createElement('td');
+          td.className = 'slot-cell';
+
+          // Botón del turno
+          const btn = document.createElement('button');
+          btn.className = `slot-btn ${turnos[dia][hora].estado}`;
+          btn.textContent = turnos[dia][hora].estado === 'libre' ? 'Libre' : 'Reservado';
+          btn.setAttribute('aria-label', `${dia} a las ${hora}: ${turnos[dia][hora].estado}`);
+
+          // Si el turno está reservado, deshabilitar el botón
+          if (turnos[dia][hora].estado === 'reservado') {
+            btn.disabled = true;
+            btn.setAttribute('aria-disabled', 'true');
+          }
+
+          // Event listener: abre el modal sólo si el turno está libre
+          btn.addEventListener('click', () => {
+            if (turnos[dia][hora].estado === 'libre') {
+              abrirModal(dia, hora, btn);
+            }
+          });
+
+          // Guardar referencia al botón en el estado (para actualizarlo después)
+          turnos[dia][hora].btn = btn;
+
+          td.appendChild(btn);
+          tr.appendChild(td);
+        });
+
+        tableBody.appendChild(tr);
+      });
+    }
+
+    /* ----------------------------------------------------------
+       FUNCIÓN: abrir el modal de reserva
+    ---------------------------------------------------------- */
+    function abrirModal(dia, hora, btn) {
+      turnoSeleccionado = { dia, hora, btn };
+
+      // Mostrar info del turno en el encabezado del modal
+      modalSlotInfo.textContent = `📅 ${dia}  ·  🕐 ${hora}`;
+
+      // Limpiar campos y errores previos
+      limpiarFormulario();
+
+      // Mostrar el modal
+      modalOverlay.classList.add('active');
+
+      // Enfocar el primer campo (accesibilidad)
+      setTimeout(() => inputNombre.focus(), 50);
+    }
+
+    /* ----------------------------------------------------------
+       FUNCIÓN: cerrar el modal
+    ---------------------------------------------------------- */
+    function cerrarModal() {
+      modalOverlay.classList.remove('active');
+      turnoSeleccionado = null;
+    }
+
+    /* ----------------------------------------------------------
+       FUNCIÓN: limpiar el formulario y sus mensajes de error
+    ---------------------------------------------------------- */
+    function limpiarFormulario() {
+      inputNombre.value = '';
+      inputDni.value    = '';
+      inputRaza.value   = '';
+      inputPerro.value  = '';
+
+      // Quitar clases de error de todos los grupos
+      ['group-nombre', 'group-dni', 'group-raza', 'group-perro'].forEach(id => {
+        document.getElementById(id).classList.remove('invalid');
+      });
+    }
+
+    /* ----------------------------------------------------------
+       FUNCIÓN: validar el formulario
+       Retorna true si todo es válido, false si hay errores
+    ---------------------------------------------------------- */
+    function validarFormulario() {
+      let valido = true;
+
+      // Apellido y nombre: no vacío
+      const grupoNombre = document.getElementById('group-nombre');
+      if (inputNombre.value.trim() === '') {
+        grupoNombre.classList.add('invalid');
+        valido = false;
+      } else {
+        grupoNombre.classList.remove('invalid');
+      }
+
+      // DNI: número entre 7 y 8 dígitos
+      const dniValor = inputDni.value.trim();
+      const grupoDni = document.getElementById('group-dni');
+      if (!/^\d{7,8}$/.test(dniValor)) {
+        grupoDni.classList.add('invalid');
+        valido = false;
+      } else {
+        grupoDni.classList.remove('invalid');
+      }
+
+      // Raza del perro: no vacío
+      const grupoRaza = document.getElementById('group-raza');
+      if (inputRaza.value.trim() === '') {
+        grupoRaza.classList.add('invalid');
+        valido = false;
+      } else {
+        grupoRaza.classList.remove('invalid');
+      }
+
+      // Nombre del perro: no vacío
+      const grupoPerro = document.getElementById('group-perro');
+      if (inputPerro.value.trim() === '') {
+        grupoPerro.classList.add('invalid');
+        valido = false;
+      } else {
+        grupoPerro.classList.remove('invalid');
+      }
+
+      return valido;
+    }
+
+    /* ----------------------------------------------------------
+       FUNCIÓN: confirmar la reserva
+    ---------------------------------------------------------- */
+    function confirmarReserva() {
+      if (!validarFormulario()) return; // Detener si hay errores
+
+      const { dia, hora, btn } = turnoSeleccionado;
+
+      // Actualizar el estado interno del turno
+      turnos[dia][hora].estado = 'reservado';
+      turnos[dia][hora].datos  = {
+        nombre: inputNombre.value.trim(),
+        dni:    inputDni.value.trim(),
+        raza:   inputRaza.value.trim(),
+        perro:  inputPerro.value.trim(),
+      };
+
+      // Actualizar visualmente el botón en la grilla
+      btn.className  = 'slot-btn reservado';
+      btn.textContent = 'Reservado';
+      btn.disabled   = true;
+      btn.setAttribute('aria-disabled', 'true');
+      btn.setAttribute('aria-label', `${dia} a las ${hora}: reservado`);
+
+      // Cerrar el modal
+      cerrarModal();
+
+      // Mostrar toast de confirmación
+      mostrarToast(`✅ Turno reservado: ${dia} a las ${hora}`);
+    }
+
+    /* ----------------------------------------------------------
+       FUNCIÓN: mostrar toast temporal (2.5 segundos)
+    ---------------------------------------------------------- */
+    function mostrarToast(mensaje) {
+      toastEl.textContent = mensaje;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    /* ----------------------------------------------------------
+       EVENT LISTENERS
+    ---------------------------------------------------------- */
+
+    // Cerrar modal con el botón ✕
+    modalClose.addEventListener('click', cerrarModal);
+
+    // Cerrar modal al hacer clic fuera del cuadro blanco (en el overlay)
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) cerrarModal();
+    });
+
+    // Cerrar modal con la tecla Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+        cerrarModal();
+      }
+    });
+
+    // Botón "Reservar turno"
+    btnReservar.addEventListener('click', confirmarReserva);
+
+    /* ----------------------------------------------------------
+       INICIALIZACIÓN: construir la tabla al cargar la página
+    ---------------------------------------------------------- */
+    construirTabla();
+  </script>
+</body>
+</html>
